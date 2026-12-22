@@ -1,4 +1,4 @@
 {
-  "functions": { "index.py": { "maxDuration": 60 } },
+  "functions": { "index.py": { "maxDuration": 300 } },
   "crons": [{ "path": "/api/cron/collect", "schedule": "0 0 * * *" }]
 }

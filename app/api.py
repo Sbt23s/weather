@@ -479,6 +479,7 @@ def cron_collect():
         return jsonify(error="Unauthorized."), 401
     from .services.collector import collect_all
     result = collect_all(current_app._get_current_object(), run_alerts=True,
-                         refresh_forecasts=False, force=request.args.get("force") == "1")
+                         refresh_forecasts=True, force=request.args.get("force") == "1")
     return jsonify(collected=result.get("collected"), skipped=result.get("skipped"),
-                   errors=len(result.get("errors", [])))
+                   errors=len(result.get("errors", [])),
+                   forecasts_generated=result.get("forecasts_generated"))

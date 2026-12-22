@@ -49,12 +49,22 @@ def _live_readings(location_id):
             .order_by(AqiReading.recorded_at.asc()).all())
 
 
+MAX_BLOB_BYTES = 30 * 1024 * 1024
+
+
 def _register(model_type, algorithm, version, n_samples, data_source, metrics, path):
     ModelRegistry.query.filter_by(model_type=model_type, active=True).update({"active": False})
+    blob = None
+    try:
+        data = Path(path).read_bytes()
+        if len(data) <= MAX_BLOB_BYTES:
+            blob = data  # lets serverless instances load the model from the database
+    except OSError:
+        pass
     row = ModelRegistry(
         model_type=model_type, version=version, algorithm=algorithm,
         trained_at=utcnow(), n_samples=n_samples, data_source=data_source,
-        metrics=metrics, artifact_path=str(path), active=True,
+        metrics=metrics, artifact_path=str(path), artifact_blob=blob, active=True,
     )
     db.session.add(row)
     db.session.commit()
@@ -79,7 +89,14 @@ def load_artifact(model_type):
         return None, None
     path = Path(row.artifact_path)
     if not path.exists():
-        return None, None
+        if not row.artifact_blob:
+            return None, None
+        try:  # restore from the database copy (serverless / fresh disk)
+            path = _model_dir() / path.name
+            path.write_bytes(row.artifact_blob)
+        except OSError:
+            logger.exception("Could not restore %s artifact from database", model_type)
+            return None, None
     try:
         return joblib.load(path), row
     except Exception:
@@ -96,7 +113,7 @@ def train_risk():
     version = _version()
     bundle.update(version=version, trained_at=utcnow().isoformat() + "Z", source="guidance_rulebook")
     path = _model_dir() / f"risk_{version}.joblib"
-    joblib.dump(bundle, path)
+    joblib.dump(bundle, path, compress=3)
     _prune_old_artifacts("risk", path)
     return _register("risk", "DecisionTreeClassifier", version, bundle["n_samples"],
                      "guidance_rulebook", bundle["metrics"], path)
@@ -139,7 +156,7 @@ def train_forecast():
     bundle.update(version=version, trained_at=utcnow().isoformat() + "Z", source=source,
                   real_days=max_days)
     path = _model_dir() / f"forecast_{version}.joblib"
-    joblib.dump(bundle, path)
+    joblib.dump(bundle, path, compress=3)
     _prune_old_artifacts("forecast", path)
     return _register("forecast", "RandomForestRegressor (one per horizon, h=1..7)", version,
                      bundle["n_samples"], source, bundle["metrics"], path)

@@ -79,7 +79,7 @@ def _supervised(df, horizon):
 
 def _new_model():
     return RandomForestRegressor(
-        n_estimators=300, min_samples_leaf=2, max_features=0.8,
+        n_estimators=120, min_samples_leaf=3, max_features=0.8,
         random_state=42, n_jobs=-1,
     )
 
@@ -93,7 +93,7 @@ def train_forecast_model(frames):
     per_horizon = {}
     sample_count = 0
     # parameters
-    params = dict(n_estimators=300, min_samples_leaf=2, max_features=0.8, random_state=42, n_jobs=-1)
+    params = dict(n_estimators=120, min_samples_leaf=3, max_features=0.8, random_state=42, n_jobs=-1)
 
     for h in HORIZONS:
         Xs, ys = [], []

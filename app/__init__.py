@@ -63,7 +63,7 @@ def create_app(config_object=Config):
         level=logging.INFO,
         format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
     )
-    if not app.config.get("TESTING"):
+    if not app.config.get("TESTING") and not app.config.get("SERVERLESS"):
         _configure_file_logging()
 
     db.init_app(app)
@@ -136,12 +136,15 @@ def create_app(config_object=Config):
         return render_template("error.html", code=500, title="Server error",
                                message="Something went wrong. Try again shortly."), 500
 
-    with app.app_context():
-        db.create_all()
-        _add_missing_columns()
-        _bootstrap(app)
-        if not app.config.get("TESTING"):
-            _startup_models_and_data(app)
+    # Serverless (Vercel): schema, seed data, history and models are prepared once
+    # by scripts/bootstrap_cloud.py; requests must not do that work on cold start.
+    if not app.config.get("SERVERLESS"):
+        with app.app_context():
+            db.create_all()
+            _add_missing_columns()
+            _bootstrap(app)
+            if not app.config.get("TESTING"):
+                _startup_models_and_data(app)
 
     if not app.config.get("TESTING"):
         from .services.scheduler import init_scheduler
@@ -153,9 +156,13 @@ def create_app(config_object=Config):
 def _add_missing_columns():
     """Tiny forward-only migration so existing databases gain new columns."""
     from sqlalchemy import inspect, text
+    dialect = db.engine.dialect.name
+    false = "FALSE" if dialect == "postgresql" else "0"
+    blob = {"postgresql": "BYTEA", "mysql": "LONGBLOB"}.get(dialect, "BLOB")
     wanted = {
-        "users": {"phone": "VARCHAR(20) NULL", "notify_sms": "BOOLEAN NOT NULL DEFAULT 0"},
-        "alerts": {"sms_sent": "BOOLEAN NOT NULL DEFAULT 0"},
+        "users": {"phone": "VARCHAR(20) NULL", "notify_sms": f"BOOLEAN NOT NULL DEFAULT {false}"},
+        "alerts": {"sms_sent": f"BOOLEAN NOT NULL DEFAULT {false}"},
+        "model_registry": {"artifact_blob": f"{blob} NULL"},
     }
     inspector = inspect(db.engine)
     for table, cols in wanted.items():

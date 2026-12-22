@@ -1,0 +1,13 @@
+[Unit]
+Description=AirGuard AQI app
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/weather
+ExecStart=/home/ubuntu/weather/venv/bin/python run.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -10,3 +10,8 @@ node_modules/
 .venv/
 venv/
 *.log
+.vercel/
+
+.vercel
+.env*
+.env.neon

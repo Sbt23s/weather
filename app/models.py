@@ -233,6 +233,7 @@ class ModelRegistry(db.Model):
     data_source = db.Column(db.String(64))
     metrics = db.Column(db.JSON)
     artifact_path = db.Column(db.String(512))
+    artifact_blob = db.Column(db.LargeBinary().with_variant(db.LargeBinary(length=2**26), "mysql"))
     active = db.Column(db.Boolean, default=True, nullable=False)
 
     def to_dict(self):

@@ -463,3 +463,22 @@ def green_route():
     except Exception:
         current_app.logger.exception("Route enrichment failed")
     return jsonify(result)
+
+
+# ---------------------------------------------------------------------------
+# Scheduled collection for serverless hosting (Vercel Cron / GitHub Actions)
+# ---------------------------------------------------------------------------
+
+@api_bp.get("/cron/collect")
+def cron_collect():
+    """Collect live AQI for every location. Protected by CRON_SECRET (Bearer token)."""
+    import hmac
+    secret = current_app.config.get("CRON_SECRET", "")
+    supplied = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+    if not secret or not hmac.compare_digest(supplied, secret):
+        return jsonify(error="Unauthorized."), 401
+    from .services.collector import collect_all
+    result = collect_all(current_app._get_current_object(), run_alerts=True,
+                         refresh_forecasts=False, force=request.args.get("force") == "1")
+    return jsonify(collected=result.get("collected"), skipped=result.get("skipped"),
+                   errors=len(result.get("errors", [])))

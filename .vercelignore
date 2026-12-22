@@ -1,0 +1,10 @@
+instance/
+tests/
+.env
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.playwright-mcp/
+.freebuff/
+deploy/

@@ -59,7 +59,10 @@
           <label for="password">Password</label>
           <input class="input" type="password" id="password" name="password" placeholder="Your password" required autocomplete="current-password">
         </div>
-        <label class="check inline mb-2" style="margin-bottom:14px"><input type="checkbox" name="remember" checked> Keep me signed in</label>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap">
+          <label class="check inline" style="margin:0"><input type="checkbox" name="remember" checked> Keep me signed in</label>
+          <a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
+        </div>
         <button class="btn btn-block btn-lg" type="submit">Sign in</button>
       </form>
       <p class="auth-switch">New to AirGuard? <a href="{{ url_for('auth.register') }}">Create an account</a></p>

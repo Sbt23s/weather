@@ -7,8 +7,9 @@ from collections import defaultdict, deque
 from datetime import timedelta
 from urllib.parse import urlparse
 
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_user, logout_user
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 from .extensions import db
 from .models import Location, User, utcnow
@@ -107,10 +108,17 @@ def register():
             heart_disease=bool(request.form.get("heart_disease")),
             pregnancy=bool(request.form.get("pregnancy")),
             other_conditions=(request.form.get("other_conditions") or "").strip()[:500],
+            notify_email=True,
         )
         user.set_password(password)
         db.session.add(user)
         db.session.commit()
+
+        try:  # welcome email with the current air quality status (when SMTP is set up)
+            from .services import alerts as alert_service
+            alert_service.send_welcome(user)
+        except Exception:
+            current_app.logger.exception("Welcome email failed")
 
         session.clear()
         login_user(user, remember=True)
@@ -157,7 +165,81 @@ def login():
 
 @auth_bp.route("/logout", methods=["POST"])
 def logout():
-    logout_user()
     session.clear()
+    logout_user()  # after clear(): it flags the remember-me cookie for deletion in the session
     flash("You have signed out.", "info")
     return redirect(url_for("web.index"))
+
+
+# ---------------------------------------------------------------------------
+# Forgot / reset password (signed, expiring, single-use links sent by email)
+# ---------------------------------------------------------------------------
+
+RESET_MAX_AGE = 3600
+
+
+def _serializer():
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="password-reset")
+
+
+def _make_reset_token(user):
+    # the password hash fragment makes the link single-use: it stops working once the password changes
+    return _serializer().dumps({"id": user.id, "h": user.password_hash[-16:]})
+
+
+def _user_from_token(token):
+    try:
+        data = _serializer().loads(token, max_age=RESET_MAX_AGE)
+    except (BadSignature, SignatureExpired):
+        return None
+    user = db.session.get(User, data.get("id"))
+    if not user or not user.is_active or user.password_hash[-16:] != data.get("h"):
+        return None
+    return user
+
+
+@auth_bp.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if current_user.is_authenticated:
+        return redirect(url_for("web.dashboard"))
+    from .services import alerts as alert_service
+    configured = alert_service.smtp_configured(current_app.config)
+    sent = False
+    if request.method == "POST":
+        if _rate_limited("forgot:" + (request.remote_addr or "unknown"), 5, 900):
+            flash("Too many requests. Wait a few minutes and try again.", "error")
+            return render_template("forgot_password.html", configured=configured, sent=False), 429
+        email = (request.form.get("email") or "").strip().lower()
+        if not configured:
+            flash("Password reset email is not available right now. Please contact the administrator.", "error")
+        elif not EMAIL_RE.match(email):
+            flash("Enter a valid email address.", "error")
+        else:
+            user = User.query.filter_by(email=email, is_active=True).first()
+            if user:
+                link = url_for("auth.reset_password", token=_make_reset_token(user), _external=True)
+                alert_service.send_password_reset(user, link)
+            sent = True  # same answer whether or not the account exists
+    return render_template("forgot_password.html", configured=configured, sent=sent)
+
+
+@auth_bp.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    user = _user_from_token(token)
+    if user is None:
+        flash("This reset link is invalid or has expired. Request a new one.", "error")
+        return redirect(url_for("auth.forgot_password"))
+    if request.method == "POST":
+        password = request.form.get("password") or ""
+        confirm = request.form.get("confirm_password") or ""
+        if len(password) < 8:
+            flash("Password must have at least 8 characters.", "error")
+        elif password != confirm:
+            flash("Passwords do not match.", "error")
+        else:
+            user.set_password(password)
+            db.session.commit()
+            flash("Your password was changed. Sign in with the new password.", "success")
+            return redirect(url_for("auth.login"))
+        return render_template("reset_password.html", token=token), 400
+    return render_template("reset_password.html", token=token)

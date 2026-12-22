@@ -483,3 +483,15 @@ def cron_collect():
     return jsonify(collected=result.get("collected"), skipped=result.get("skipped"),
                    errors=len(result.get("errors", [])),
                    forecasts_generated=result.get("forecasts_generated"))
+
+
+@api_bp.get("/cron/digest")
+def cron_digest():
+    """Morning status email to every user with email notifications on."""
+    import hmac
+    secret = current_app.config.get("CRON_SECRET", "")
+    supplied = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+    if not secret or not hmac.compare_digest(supplied, secret):
+        return jsonify(error="Unauthorized."), 401
+    from .services.alerts import send_daily_digest
+    return jsonify(sent=send_daily_digest())

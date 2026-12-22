@@ -302,3 +302,69 @@ def test_sms_phone_and_admin_broadcast(client, app, monkeypatch):
     assert alerts[0]["sms_sent"] is True
     assert client.post("/api/admin/alerts/broadcast", json={"location_id": 1, "message": "x"},
                        headers=headers).status_code == 400
+
+
+def test_forgot_password_and_email_status(app, client, monkeypatch):
+    """Reset link is emailed, works once, changes the password; welcome email carries the status."""
+    from app.extensions import db
+    from app.models import AqiReading, Location, User, utcnow
+    from app.services import alerts
+
+    sent = []
+    monkeypatch.setattr(alerts, "_send_email",
+                        lambda config, to, subject, body, html=None: sent.append((to, subject, body)) or True)
+    app.config["SMTP_HOST"] = "smtp.test"
+
+    with app.app_context():
+        loc = Location.query.first()
+        db.session.add(AqiReading(location_id=loc.id, aqi=160, category="Moderate", pm25=80, pm10=120,
+                                  recorded_at=utcnow(), source="openweather"))
+        db.session.commit()
+        loc_id = loc.id
+
+    page = client.get("/register").get_data(as_text=True)
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+    r = client.post("/register", data={"csrf_token": token, "name": "Mail Test", "email": "mail@test.local",
+                                       "password": "OldPassw0rd!", "confirm_password": "OldPassw0rd!",
+                                       "age": "70", "asthma": "on", "default_location_id": str(loc_id)})
+    assert r.status_code == 302
+    assert any(s[0] == "mail@test.local" and "Welcome" in s[1] and "AQI now" in s[2] for s in sent)
+    with app.app_context():
+        assert User.query.filter_by(email="mail@test.local").first().notify_email is True
+    meta = csrf_from(client.get("/dashboard").get_data(as_text=True))
+    out = client.post("/logout", data={"csrf_token": meta})
+    assert out.status_code == 302
+    assert client.get("/dashboard").status_code == 302, "still signed in after logout"
+
+    # unknown account gets the same answer and no email
+    sent.clear()
+    resp = client.get("/forgot-password")
+    page = resp.get_data(as_text=True)
+    assert resp.status_code == 200, (resp.status_code, resp.headers.get("Location"))
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+    r = client.post("/forgot-password", data={"csrf_token": token, "email": "nobody@test.local"})
+    assert r.status_code == 200 and not sent
+
+    r = client.post("/forgot-password", data={"csrf_token": token, "email": "mail@test.local"})
+    assert r.status_code == 200 and "reset link is on its way" in r.get_data(as_text=True)
+    link = re.search(r"http\S*/reset-password/\S+", sent[0][2]).group(0)
+    path = link[link.index("/reset-password/"):]
+
+    assert client.get(path).status_code == 200
+    page = client.get(path).get_data(as_text=True)
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+    r = client.post(path, data={"csrf_token": token, "password": "short", "confirm_password": "short"})
+    assert r.status_code == 400
+    r = client.post(path, data={"csrf_token": token, "password": "NewPassw0rd!", "confirm_password": "NewPassw0rd!"})
+    assert r.status_code == 302
+    assert client.get(path).status_code == 302  # single-use: link is dead now
+
+    page = client.get("/login").get_data(as_text=True)
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+    assert client.post("/login", data={"csrf_token": token, "email": "mail@test.local",
+                                       "password": "OldPassw0rd!"}).status_code == 401
+    assert client.post("/login", data={"csrf_token": token, "email": "mail@test.local",
+                                       "password": "NewPassw0rd!"}).status_code == 302
+
+    with app.app_context():
+        assert alerts.send_daily_digest() == 1

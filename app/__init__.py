@@ -58,6 +58,9 @@ def create_app(config_object=Config):
         static_folder=str(BASE_DIR / "static"),
     )
     app.config.from_object(config_object)
+    if app.config.get("SERVERLESS"):
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     logging.basicConfig(
         level=logging.INFO,

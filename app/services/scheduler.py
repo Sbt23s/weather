@@ -32,6 +32,15 @@ def _job_retrain(app):
             logger.exception("Scheduled retrain crashed")
 
 
+def _job_digest(app):
+    with app.app_context():
+        try:
+            from .alerts import send_daily_digest
+            logger.info("Daily status emails sent: %s", send_daily_digest())
+        except Exception:
+            logger.exception("Daily digest crashed")
+
+
 def init_scheduler(app):
     if not app.config.get("SCHEDULER_ENABLED", True):
         logger.info("Scheduler disabled by configuration.")
@@ -47,6 +56,10 @@ def init_scheduler(app):
     )
     scheduler.add_job(
         _job_retrain, "cron", hour=retrain_hour, minute=0, args=[app], id="retrain_models",
+        replace_existing=True, max_instances=1, coalesce=True, misfire_grace_time=3600,
+    )
+    scheduler.add_job(
+        _job_digest, "cron", hour=7, minute=0, args=[app], id="daily_digest",
         replace_existing=True, max_instances=1, coalesce=True, misfire_grace_time=3600,
     )
     scheduler.start()

@@ -17,26 +17,58 @@ from .ml import registry, risk as risk_ml
 logger = logging.getLogger(__name__)
 
 
-def _send_email(config, to_email, subject, body):
+def smtp_configured(config):
+    return bool(config.get("SMTP_HOST"))
+
+
+def _send_email(config, to_email, subject, body, html=None):
     host = config.get("SMTP_HOST")
     if not host:
         return False
     try:
         msg = EmailMessage()
         msg["Subject"] = subject
-        msg["From"] = config.get("SMTP_FROM", "alerts@aqi.local")
+        msg["From"] = config.get("SMTP_FROM") or config.get("SMTP_USER") or "alerts@aqi.local"
         msg["To"] = to_email
         msg.set_content(body)
-        with smtplib.SMTP(host, int(config.get("SMTP_PORT", 587)), timeout=15) as server:
-            if config.get("SMTP_TLS", True):
+        if html:
+            msg.add_alternative(html, subtype="html")
+        port = int(config.get("SMTP_PORT", 587))
+        if port == 465:
+            server = smtplib.SMTP_SSL(host, port, timeout=15)
+        else:
+            server = smtplib.SMTP(host, port, timeout=15)
+        with server:
+            if port != 465 and config.get("SMTP_TLS", True):
                 server.starttls()
             if config.get("SMTP_USER"):
                 server.login(config["SMTP_USER"], config.get("SMTP_PASSWORD", ""))
             server.send_message(msg)
         return True
     except Exception as exc:
-        logger.warning("Alert email failed for %s: %s", to_email, exc)
+        logger.warning("Email failed for %s: %s", to_email, exc)
         return False
+
+
+def email_html(title, headline, color, rows=None, paragraphs=None, button=None, footer=None):
+    """Small, client-safe HTML email (inline styles only)."""
+    rows_html = "".join(
+        f'<tr><td style="padding:6px 0;color:#64748b;font-size:13px">{k}</td>'
+        f'<td style="padding:6px 0;text-align:right;font-weight:600;color:#0f172a">{v}</td></tr>'
+        for k, v in (rows or []))
+    paras = "".join(f'<p style="margin:12px 0;color:#334155;line-height:1.55">{p}</p>' for p in (paragraphs or []))
+    btn = (f'<p style="margin:20px 0"><a href="{button[1]}" style="background:#0f766e;color:#fff;'
+           f'padding:11px 20px;border-radius:8px;text-decoration:none;font-weight:600">{button[0]}</a></p>'
+           if button else "")
+    foot = footer or "AirGuard - health guidance is informational and not a medical diagnosis."
+    return (f'<div style="background:#f1f5f9;padding:24px;font-family:Segoe UI,Arial,sans-serif">'
+            f'<div style="max-width:520px;margin:auto;background:#fff;border-radius:12px;overflow:hidden">'
+            f'<div style="background:{color};color:#fff;padding:18px 22px"><div style="font-size:12px;opacity:.85">{title}</div>'
+            f'<div style="font-size:20px;font-weight:700;margin-top:4px">{headline}</div></div>'
+            f'<div style="padding:20px 22px"><table style="width:100%;border-collapse:collapse">{rows_html}</table>'
+            f'{paras}{btn}</div>'
+            f'<div style="padding:12px 22px;background:#f8fafc;color:#94a3b8;font-size:12px">{foot}</div>'
+            f'</div></div>')
 
 
 def normalize_phone(raw):
@@ -88,7 +120,13 @@ def deliver(alert, user):
     """Send an alert over the channels the user opted into."""
     config = current_app.config
     if user.notify_email and user.email:
-        if _send_email(config, user.email, f"[AirGuard] AQI alert: {alert.category}", alert.message):
+        color = "#dc2626" if (alert.aqi or 0) >= 150 else "#f59e0b"
+        area = alert.location.name if getattr(alert, "location", None) else "your area"
+        html = email_html("AirGuard air quality alert", f"AQI {round(alert.aqi or 0)} - {alert.category} in {area}", color,
+                          rows=[("Area", area), ("AQI", round(alert.aqi or 0)), ("Category", alert.category),
+                                ("Your risk level", alert.risk_label or "-")],
+                          paragraphs=[alert.message])
+        if _send_email(config, user.email, f"[AirGuard] AQI alert: {alert.category} in {area}", alert.message, html):
             alert.email_sent = True
     if user.notify_sms and user.phone:
         if _send_sms(config, user.phone, "AirGuard: " + alert.message):
@@ -163,3 +201,89 @@ def evaluate_alerts():
 
         deliver(alert, user)
     return created
+
+
+def _user_status(user, location=None):
+    """Current AQI, personal risk and short forecast for a user's area (or None)."""
+    location = location or (db.session.get(Location, user.default_location_id) if user.default_location_id
+                            else Location.query.filter_by(active=True).order_by(Location.id.asc()).first())
+    if not location:
+        return None
+    latest = (AqiReading.query.filter_by(location_id=location.id)
+              .order_by(AqiReading.recorded_at.desc()).first())
+    if not latest:
+        return None
+    bundle = registry.risk_bundle()
+    risk = risk_ml.predict_risk(bundle, latest.aqi, age=user.age if user.age is not None else 30,
+                                asthma=user.asthma, respiratory=user.respiratory,
+                                heart_disease=user.heart_disease, pregnancy=user.pregnancy)
+    from ..models import Forecast
+    forecast = (Forecast.query.filter_by(location_id=location.id)
+                .order_by(Forecast.target_date.asc()).limit(3).all())
+    return {"location": location, "reading": latest, "risk": risk, "forecast": forecast}
+
+
+def _status_email(user, status, heading):
+    loc, reading, risk = status["location"], status["reading"], status["risk"]
+    color = {"Low": "#16a34a", "Moderate": "#f59e0b", "High": "#ea580c", "Very High": "#dc2626"}.get(risk["label"], "#0f766e")
+    rows = [("Area", loc.name), ("AQI now", f"{round(reading.aqi)} ({reading.category})"),
+            ("Your health risk", risk["label"]), ("What to do", risk["action"])]
+    for f in status["forecast"]:
+        rows.append((f"Forecast {f.target_date.strftime('%a %d %b')}", f"AQI {round(f.predicted_aqi)} ({f.category})"))
+    paras = [risk["summary"]] + risk["advice"][:3]
+    text = (f"{heading}\n\nArea: {loc.name}\nAQI now: {round(reading.aqi)} ({reading.category})\n"
+            f"Your health risk: {risk['label']}\nWhat to do: {risk['action']}\n\n" + "\n".join(paras))
+    return text, email_html("AirGuard status", heading, color, rows=rows, paragraphs=paras)
+
+
+def send_status_email(user, heading="Your air quality status"):
+    """Email the user's current status. Returns True when sent."""
+    config = current_app.config
+    if not smtp_configured(config) or not user.email:
+        return False
+    status = _user_status(user)
+    if not status:
+        return False
+    text, html = _status_email(user, status, heading)
+    return _send_email(config, user.email, f"[AirGuard] {heading}: AQI {round(status['reading'].aqi)} in {status['location'].name}",
+                       text, html)
+
+
+def send_welcome(user):
+    config = current_app.config
+    if not smtp_configured(config) or not user.email:
+        return False
+    status = _user_status(user)
+    if status:
+        text, html = _status_email(user, status, f"Welcome to AirGuard, {user.name.split()[0]}")
+        text += ("\n\nYou will get an email whenever air quality becomes unhealthy for you, plus a daily morning "
+                 "status. You can change this anytime in your profile.")
+        return _send_email(config, user.email, "Welcome to AirGuard - your air quality status", text, html)
+    return _send_email(config, user.email, "Welcome to AirGuard",
+                       f"Hi {user.name}, your AirGuard account is ready. You will receive air quality alerts by email.")
+
+
+def send_daily_digest():
+    """Morning status email to every user who enabled email notifications."""
+    if not smtp_configured(current_app.config):
+        return 0
+    sent = 0
+    for user in User.query.filter_by(is_active=True, notify_email=True).all():
+        try:
+            if send_status_email(user, "Your morning air quality status"):
+                sent += 1
+        except Exception:
+            logger.exception("Digest failed for user %s", user.id)
+    return sent
+
+
+def send_password_reset(user, link):
+    config = current_app.config
+    text = (f"Hi {user.name},\n\nUse this link to set a new AirGuard password (valid for 1 hour):\n{link}\n\n"
+            "If you did not ask for this, ignore this email; your password stays the same.")
+    html = email_html("AirGuard account", "Reset your password", "#0f766e",
+                      paragraphs=[f"Hi {user.name}, we received a request to reset your password. "
+                                  "The link works for 1 hour and only once.",
+                                  "If you did not ask for this, ignore this email."],
+                      button=("Set a new password", link))
+    return _send_email(config, user.email, "AirGuard password reset", text, html)

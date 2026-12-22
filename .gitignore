@@ -1,0 +1,12 @@
+.env
+instance/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.joblib
+node_modules/
+.freebuff/
+.playwright-mcp/
+.venv/
+venv/
+*.log

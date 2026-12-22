@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block body %}
+<div class="app-shell" id="appShell" data-user-id="{{ current_user.id }}" data-is-admin="{{ '1' if current_user.is_admin else '0' }}">
+  <aside class="sidebar" id="sidebar">
+    <a href="{{ url_for('web.dashboard') }}" class="brand">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/><path d="M17.7 7.7A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+      </span>
+      <span><span class="brand-name">AirGuard</span><span class="brand-sub">Weather · AQI · Health Risk</span></span>
+    </a>
+    <div class="nav-label">Menu</div>
+    <a class="nav-item active" href="#overview" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+      Dashboard
+    </a>
+    <a class="nav-item" href="#health" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></svg>
+      Health risk
+    </a>
+    <a class="nav-item" href="#forecast" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+      7-day forecast
+    </a>
+    <a class="nav-item" href="#history" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14v4M12 10v8M17 6v12"/></svg>
+      History
+    </a>
+    <a class="nav-item" href="#route" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20 3 17V4l6 3 6-3 6 3v13l-6-3-6 3Z"/><path d="M9 7v13M15 4v13"/></svg>
+      Green route
+    </a>
+    <a class="nav-item" href="#alerts" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      Alerts <span class="pill" id="navAlertBadge" hidden>0</span>
+    </a>
+    {% if current_user.is_admin %}
+    <div class="nav-label">Administration</div>
+    <a class="nav-item" href="{{ url_for('web.admin') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      Admin panel
+    </a>
+    {% endif %}
+    <div class="sidebar-foot">
+      <div class="side-user">
+        <div class="avatar" id="sideAvatar">{{ current_user.name[:1]|upper }}</div>
+        <div>
+          <div class="side-user-name" id="sideUserName">{{ current_user.name }}</div>
+          <div class="side-user-role">{{ current_user.role }}</div>
+        </div>
+      </div>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="nav-item logout" type="submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+          Sign out
+        </button>
+      </form>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="btn btn-outline btn-icon menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+      <div class="topbar-title">
+        <h1 id="topbarTitle">Air Quality Dashboard</h1>
+        <p id="topbarSub">Real-time air quality and personal health guidance</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="live-dot" id="liveIndicator">Updating…</span>
+        <select class="location-select" id="locationSelect" aria-label="Select location"></select>
+        <button class="btn btn-outline btn-sm" id="refreshBtn" title="Refresh data now">↻ Refresh</button>
+      </div>
+    </header>
+
+    <div class="notice demo" id="demoBanner" hidden>
+      <span>⚠️</span>
+      <span><b>Demo data mode.</b> These readings are simulated because no live source (OpenWeather or Open-Meteo) was available. Add <code>OPENWEATHER_API_KEY</code> to the <code>.env</code> file, or keep <code>ALLOW_OPEN_METEO=true</code>, and restart for real-time data.</span>
+    </div>
+    <div class="notice error" id="dataError" hidden></div>
+    <div class="empty-state" id="loadingState">Loading air quality data…</div>
+
+    <div class="grid" id="dashboardContent" hidden>
+      <!-- Weather now -->
+      <section class="card weather-hero col-12" id="weatherHero" data-sky="clear" aria-label="Current weather and 7-day weather forecast">
+        <div class="weather-sky" aria-hidden="true">
+          <span class="wx-sun"></span>
+          <span class="wx-cloud c1"></span>
+          <span class="wx-cloud c2"></span>
+          <span class="wx-cloud c3"></span>
+          <span class="wx-stars"></span>
+          <span class="wx-rain"></span>
+        </div>
+        <div class="weather-content">
+          <div class="weather-now">
+            <div class="weather-eyebrow">Weather now <span class="weather-place" id="weatherPlace"></span></div>
+            <div class="weather-main">
+              <div class="weather-icon" id="weatherIcon"></div>
+              <div>
+                <div class="weather-temp" id="weatherTemp">–<span>°C</span></div>
+                <div class="weather-cond" id="weatherCond">Loading weather…</div>
+                <div class="weather-feels" id="weatherFeels"></div>
+              </div>
+            </div>
+            <span class="weather-provider" id="weatherProvider">—</span>
+          </div>
+          <div class="weather-side">
+            <div class="weather-stats" id="weatherStats"></div>
+            <div class="weather-days" id="weatherDays"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Current AQI -->
+      <section class="card col-5" id="overview">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Current air quality</div>
+            <div class="card-title" id="heroLocation">—</div>
+          </div>
+          <span class="badge small" id="dataSourceBadge" style="background:#f1f5f9;color:#475569">—</span>
+        </div>
+        <div class="aqi-hero">
+          <div class="aqi-ring" id="aqiRing">
+            <div class="aqi-ring-inner">
+              <div class="aqi-ring-value" id="aqiValue">–</div>
+              <div class="aqi-ring-label">CPCB AQI</div>
+            </div>
+          </div>
+          <div class="aqi-meta">
+            <div class="aqi-loc">📍 <span id="heroLocation2">—</span></div>
+            <span class="aqi-cat" id="aqiCategory">—</span>
+            <p class="aqi-msg" id="aqiMessage"></p>
+            <div class="scale" id="aqiScale"></div>
+            <div class="scale-labels"><span>0</span><span>100</span><span>200</span><span>300</span><span>400</span><span>500</span></div>
+          </div>
+        </div>
+        <div class="small muted mt-2" id="updatedAt"></div>
+      </section>
+
+      <!-- Pollutants + weather -->
+      <section class="card col-7">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Pollutants &amp; weather</div>
+            <div class="card-title">What is in the air right now</div>
+          </div>
+          <span class="small muted" id="mainPollutant"></span>
+        </div>
+        <div class="metrics" id="pollutantMetrics"></div>
+        <div class="weather-row" id="weatherRow"></div>
+      </section>
+
+      <!-- Health risk -->
+      <section class="card col-5" id="health">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Personal health risk</div>
+            <div class="card-title">Risk for your health profile</div>
+          </div>
+          <button class="btn btn-outline btn-sm" id="editProfileBtn" type="button">Edit profile</button>
+        </div>
+        <div class="risk-top">
+          <div>
+            <div class="risk-badge" id="riskBadge">—</div>
+            <div class="risk-action" id="riskAction"></div>
+            <div class="small muted mt-1" id="riskSub"></div>
+          </div>
+          <div class="profile-chips" id="profileChips"></div>
+        </div>
+        <div class="risk-scale mt-3">
+          <span class="risk-step" data-step="0"></span>
+          <span class="risk-step" data-step="1"></span>
+          <span class="risk-step" data-step="2"></span>
+          <span class="risk-step" data-step="3"></span>
+        </div>
+        <div class="small muted" style="display:flex;justify-content:space-between;margin-bottom:14px">
+          <span>Low</span><span>Moderate</span><span>High</span><span>Very High</span>
+        </div>
+        <ul class="risk-advice" id="riskAdvice"></ul>
+        <div class="disclaimer" id="riskDisclaimer"></div>
+      </section>
+
+      <!-- Forecast -->
+      <section class="card col-7" id="forecast">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Machine learning forecast</div>
+            <div class="card-title">Next 7 days AQI</div>
+            <div class="card-sub" id="forecastSub">Random Forest regression model</div>
+          </div>
+          <span class="badge small" id="forecastSource" style="background:#eef2ff;color:#4338ca">—</span>
+        </div>
+        <div class="chart-box"><canvas id="forecastChart" aria-label="7-day AQI forecast chart"></canvas></div>
+        <div class="forecast-strip" id="forecastStrip"></div>
+      </section>
+
+      <!-- History -->
+      <section class="card col-7" id="history">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">History</div>
+            <div class="card-title">AQI trend</div>
+          </div>
+          <div class="tabs" id="historyTabs">
+            <button class="tab-btn active" data-hours="24" type="button">24H</button>
+            <button class="tab-btn" data-hours="168" type="button">7D</button>
+            <button class="tab-btn" data-hours="720" type="button">30D</button>
+          </div>
+        </div>
+        <div class="chart-box lg"><canvas id="historyChart" aria-label="AQI history chart"></canvas></div>
+      </section>
+
+      <!-- Pollutant history -->
+      <section class="card col-5">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Particulates</div>
+            <div class="card-title">PM2.5 &amp; PM10 history</div>
+          </div>
+        </div>
+        <div class="chart-box lg"><canvas id="pollutantChart" aria-label="PM2.5 and PM10 history chart"></canvas></div>
+      </section>
+
+      <!-- Green route -->
+      <section class="card col-12" id="route">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Green route</div>
+            <div class="card-title">Travel the cleaner way</div>
+            <div class="card-sub">Routes are compared by estimated pollution exposure, calculated from monitoring stations near each route.</div>
+          </div>
+        </div>
+        <div class="route-controls">
+          <div class="field" style="margin:0">
+            <label for="routeOrigin">From</label>
+            <select class="input" id="routeOrigin"></select>
+          </div>
+          <div class="field" style="margin:0">
+            <label for="routeDestination">To</label>
+            <select class="input" id="routeDestination"></select>
+          </div>
+          <button class="btn btn-success" id="findRouteBtn" type="button">Find greenest route</button>
+        </div>
+        <div class="route-layout">
+          <div class="map" id="routeMap"></div>
+          <div class="route-cards" id="routeCards">
+            <div class="empty-state">Choose two locations and press <b>Find greenest route</b>.</div>
+          </div>
+        </div>
+        <div class="disclaimer" id="routeNotes" hidden></div>
+      </section>
+
+      <!-- Alerts -->
+      <section class="card col-12" id="alerts">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Alerts</div>
+            <div class="card-title">Pollution alerts for you</div>
+          </div>
+          <button class="btn btn-outline btn-sm" id="markAllReadBtn" type="button">Mark all as read</button>
+        </div>
+        <div class="alert-list" id="alertList">
+          <div class="empty-state">No alerts yet. You will get one when AQI reaches your threshold or your personal risk becomes high.</div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- Profile modal -->
+<div class="modal-backdrop" id="profileModal" hidden>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="profileModalTitle">Health profile &amp; settings</div>
+        <div class="card-sub">Used to calculate your personal risk and alerts</div>
+      </div>
+      <button class="modal-close" type="button" data-close-modal aria-label="Close">×</button>
+    </div>
+    <form id="profileForm">
+      <div class="form-row">
+        <div class="field">
+          <label for="profileName">Full name</label>
+          <input class="input" type="text" id="profileName" maxlength="120" required>
+        </div>
+        <div class="field">
+          <label for="profileEmailField">Email</label>
+          <input class="input" type="email" id="profileEmailField" disabled>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="profileAge">Age</label>
+          <input class="input" type="number" id="profileAge" min="1" max="120" placeholder="e.g. 25">
+        </div>
+        <div class="field">
+          <label for="profileGender">Gender (optional)</label>
+          <select class="input" id="profileGender">
+            <option value="">Prefer not to say</option>
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Health conditions</label>
+        <div class="check-grid">
+          <label class="check"><input type="checkbox" id="profileAsthma"> Asthma</label>
+          <label class="check"><input type="checkbox" id="profileRespiratory"> Respiratory problems</label>
+          <label class="check"><input type="checkbox" id="profileHeart"> Heart condition</label>
+          <label class="check"><input type="checkbox" id="profilePregnancy"> Pregnant</label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="profileOther">Other conditions (optional)</label>
+        <textarea class="input" id="profileOther" maxlength="500" placeholder="e.g. dust allergy"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="profileLocation">Default area</label>
+          <select class="input" id="profileLocation"></select>
+        </div>
+        <div class="field">
+          <label for="profileThreshold">Alert when AQI reaches</label>
+          <input class="input" type="number" id="profileThreshold" min="0" max="500">
+          <span class="hint">0 turns off threshold alerts. High personal risk still triggers an alert.</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="profilePhone">Mobile number (for SMS alerts)</label>
+          <input class="input" type="tel" id="profilePhone" placeholder="98765 43210" autocomplete="tel">
+        </div>
+      </div>
+      <label class="check inline"><input type="checkbox" id="profileEmail"> Email me alerts (requires SMTP setup by the administrator)</label>
+      <label class="check inline"><input type="checkbox" id="profileSms"> SMS me alerts (requires an SMS provider set up by the administrator)</label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+        <button type="submit" class="btn">Save profile</button>
+      </div>
+    </form>
+    <hr class="section-sep">
+    <form id="passwordForm">
+      <div class="card-title mb-2">Change password</div>
+      <div class="form-row">
+        <div class="field">
+          <label for="currentPassword">Current password</label>
+          <input class="input" type="password" id="currentPassword" required autocomplete="current-password">
+        </div>
+        <div class="field">
+          <label for="newPassword">New password</label>
+          <input class="input" type="password" id="newPassword" required minlength="8" autocomplete="new-password">
+        </div>
+      </div>
+      <div class="modal-actions" style="justify-content:flex-start">
+        <button class="btn btn-outline" type="submit">Update password</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

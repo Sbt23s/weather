@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block body_class %}auth{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  <aside class="auth-brand">
+    <div class="auth-sky" aria-hidden="true"><span class="sky-sun"></span><span class="sky-cloud c1"></span><span class="sky-cloud c2"></span><span class="sky-cloud c3"></span></div>
+    <a href="{{ url_for('web.index') }}" class="brand">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/><path d="M17.7 7.7A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+      </span>
+      <span><span class="brand-name">AirGuard</span><span class="brand-sub">Weather · AQI · Health Risk</span></span>
+    </a>
+    <div>
+      <h2>Weather and air advice made for your body, not an average person.</h2>
+      <p>Tell us your age, your area and your health conditions. We combine that with live weather, live AQI and predicted AQI to tell you when it is safe to go outside.</p>
+      <div class="auth-points">
+        <div class="auth-point"><span class="tick">✓</span><span>Personal risk level with simple advice</span></div>
+        <div class="auth-point"><span class="tick">✓</span><span>Alerts when air quality crosses your limit</span></div>
+        <div class="auth-point"><span class="tick">✓</span><span>Green route with lower pollution exposure</span></div>
+      </div>
+    </div>
+    <div class="auth-foot">Your health details are used only to calculate your risk level.</div>
+  </aside>
+
+  <main class="auth-panel">
+    <div class="auth-card wide">
+      <div class="auth-mobile-brand">
+        <a href="{{ url_for('web.index') }}" class="brand" style="padding:0;">
+          <span class="brand-mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/><path d="M17.7 7.7A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+          </span>
+          <span><span class="brand-name">AirGuard</span><span class="brand-sub">AQI + Health Risk</span></span>
+        </a>
+      </div>
+      <h1>Create your account</h1>
+      <p class="sub">It takes less than a minute.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form method="post" action="{{ url_for('auth.register') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-row">
+          <div class="field">
+            <label for="name">Full name</label>
+            <input class="input" type="text" id="name" name="name" value="{{ form.name }}" placeholder="Your name" required maxlength="120" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input class="input" type="email" id="email" name="email" value="{{ form.email }}" placeholder="you@example.com" required maxlength="255" autocomplete="email">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="age">Age</label>
+            <input class="input" type="number" id="age" name="age" value="{{ form.age }}" min="1" max="120" placeholder="e.g. 25">
+          </div>
+          <div class="field">
+            <label for="default_location_id">Your area</label>
+            <select class="input" id="default_location_id" name="default_location_id">
+              <option value="">Select a location</option>
+              {% for loc in locations %}
+                <option value="{{ loc.id }}" {% if form.default_location_id == loc.id|string %}selected{% endif %}>{{ loc.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="password">Password</label>
+            <input class="input" type="password" id="password" name="password" placeholder="At least 8 characters" required minlength="8" autocomplete="new-password">
+          </div>
+          <div class="field">
+            <label for="confirm_password">Confirm password</label>
+            <input class="input" type="password" id="confirm_password" name="confirm_password" placeholder="Repeat password" required minlength="8" autocomplete="new-password">
+          </div>
+        </div>
+        <div class="field">
+          <label>Health conditions (optional — used for your risk level)</label>
+          <div class="check-grid">
+            <label class="check"><input type="checkbox" name="asthma"> Asthma</label>
+            <label class="check"><input type="checkbox" name="respiratory"> Respiratory problems</label>
+            <label class="check"><input type="checkbox" name="heart_disease"> Heart condition</label>
+            <label class="check"><input type="checkbox" name="pregnancy"> Pregnant</label>
+          </div>
+        </div>
+        <button class="btn btn-block btn-lg" type="submit">Create account</button>
+      </form>
+      <p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+    </div>
+  </main>
+</div>
+{% endblock %}

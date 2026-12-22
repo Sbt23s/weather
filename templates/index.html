@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Real-time AQI, Weather + Personal Health Risk{% endblock %}
+{% block body_class %}landing{% endblock %}
+{% block body %}
+<header class="landing-hero">
+  <div class="hero-sky" aria-hidden="true">
+    <span class="sky-sun"></span>
+    <span class="sky-cloud c1"></span>
+    <span class="sky-cloud c2"></span>
+    <span class="sky-cloud c3"></span>
+  </div>
+
+  <nav class="landing-nav">
+    <a href="{{ url_for('web.index') }}" class="brand" style="padding:0;">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/><path d="M17.7 7.7A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+      </span>
+      <span><span class="brand-name">AirGuard</span><span class="brand-sub">Weather · AQI · Health Risk</span></span>
+    </a>
+    <div class="landing-nav-links">
+      <a class="btn btn-ghost hide-mobile" href="#weatherNow">Live weather</a>
+      <a class="btn btn-ghost hide-mobile" href="#features">Features</a>
+      <a class="btn btn-ghost hide-mobile" href="#how">How it works</a>
+      <a class="btn btn-ghost" href="{{ url_for('auth.login') }}">Sign in</a>
+      <a class="btn" href="{{ url_for('auth.register') }}">Get started</a>
+    </div>
+  </nav>
+
+  <div class="hero-inner">
+    <div>
+      <span class="hero-badge"><span class="dot"></span> Real-time weather + air monitoring · Coimbatore</span>
+      <h1>Know the weather<br>and the air before you <span class="grad">step outside.</span></h1>
+      <p class="hero-lead">Live temperature, rain, wind and AQI from OpenWeather and Open-Meteo, a 7-day machine-learning AQI forecast, personal health risk for your age and conditions, pollution alerts and the greenest route to your destination.</p>
+      <div class="hero-cta">
+        <a class="btn btn-lg" href="{{ url_for('auth.register') }}">Create free account</a>
+        <a class="btn btn-lg btn-outline" href="{{ url_for('auth.login') }}">Sign in</a>
+      </div>
+      <div class="hero-points">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Live weather + 7-day weather</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> CPCB AQI scale</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Random Forest AQI forecast</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Personal health risk</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Green route</span>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="mock-card" aria-hidden="true">
+        <div class="mock-head"><span class="t">Gandhipuram · Coimbatore</span><span class="mock-live">● Live</span></div>
+        <div class="mock-main">
+          <div class="mock-ring"><div><b>160</b><small>AQI</small></div></div>
+          <div class="mock-info">
+            <h4>Moderate</h4>
+            <p>Example reading · CPCB scale</p>
+            <span class="mock-badge">Personal risk: High</span>
+          </div>
+        </div>
+        <div class="mock-weather">
+          <div class="mw-icon">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <g transform="translate(18 18)"><circle r="8.5" fill="#fbbf24"/><g stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"><path d="M0-15v4M0 11v4M-15 0h4M11 0h4"/></g></g>
+              <g fill="#ffffff" stroke="#cfe0f2" stroke-width="1" transform="translate(8 10) scale(.84)"><circle cx="22" cy="36" r="10"/><circle cx="34" cy="29" r="13"/><circle cx="45" cy="37" r="9.5"/><rect x="18" y="36" width="31" height="12" rx="6"/></g>
+            </svg>
+          </div>
+          <div><b>25°C</b><small>Partly cloudy · 58% humidity</small></div>
+          <span class="mw-wind">Wind 8 km/h</span>
+        </div>
+        <div class="mock-rows">
+          <div class="mock-tile"><small>PM2.5</small><b>72 µg/m³</b></div>
+          <div class="mock-tile"><small>PM10</small><b>126 µg/m³</b></div>
+          <div class="mock-tile"><small>Rain chance</small><b>20%</b></div>
+        </div>
+        <div class="mock-forecast">
+          <span style="height:88%"></span><span style="height:96%"></span><span style="height:82%"></span>
+          <span style="height:70%"></span><span style="height:58%"></span><span style="height:50%"></span><span style="height:42%"></span>
+        </div>
+        <div class="mock-foot"><span>Today</span><span>Day 2</span><span>Day 4</span><span>Day 7</span></div>
+      </div>
+      <div class="float-chip one"><span class="ico green">✓</span><span>Green route found<small>14% lower AQI exposure</small></span></div>
+      <div class="float-chip two"><span class="ico red">!</span><span>Alert sent<small>AQI crossed your threshold</small></span></div>
+    </div>
+  </div>
+</header>
+
+<section class="landing-section tight" id="weatherNow">
+  <div class="landing-weather" id="landingWeather" data-sky="clear">
+    <div class="lw-sky" aria-hidden="true"><span class="sky-cloud c1"></span><span class="sky-cloud c2"></span></div>
+    <div class="lw-left">
+      <div class="lw-eyebrow">Live weather · <span id="lwPlace">Coimbatore</span> <span class="lw-provider" id="lwProvider">Live</span></div>
+      <div class="lw-main">
+        <div class="lw-temp" id="lwTemp">–<span>°C</span></div>
+        <div class="lw-icon" id="lwIcon"></div>
+        <div class="lw-cond" id="lwCond">Loading live weather…</div>
+      </div>
+    </div>
+    <div class="lw-stats" id="lwStats"></div>
+    <div class="lw-days" id="lwDays"></div>
+  </div>
+</section>
+
+<section class="landing-section tight" id="city">
+  <div class="section-head">
+    <span class="eyebrow">Live snapshot</span>
+    <h2>Coimbatore air and weather, area by area</h2>
+    <p>Current AQI, temperature and humidity for monitored neighbourhoods, refreshed every 10 minutes. AQI is calculated on the Indian CPCB scale.</p>
+  </div>
+  <div id="cityStrip" class="city-strip"><div class="empty-state">Loading locations…</div></div>
+</section>
+
+<section class="landing-section" id="features">
+  <div class="section-head">
+    <span class="eyebrow">What you get</span>
+    <h2>Weather and air, one clear answer.</h2>
+    <p>How is the weather and air now? How will AQI be tomorrow? What does it mean for my body? Which way should I travel?</p>
+  </div>
+  <div class="feature-grid">
+    <div class="feature">
+      <div class="f-ico" style="background:#e0f2fe;color:#0369a1">🌤️</div>
+      <h3>Live weather &amp; AQI dashboard</h3>
+      <p>Temperature, feels-like, humidity, wind, clouds, rain and a 7-day weather forecast, next to live PM2.5, PM10, CO, NO2, SO2 and O3 on the CPCB AQI scale.</p>
+    </div>
+    <div class="feature">
+      <div class="f-ico" style="background:#ecfdf5;color:#059669">📈</div>
+      <h3>7-day ML AQI forecast</h3>
+      <p>A Random Forest regression model learns from historical AQI, weather and time patterns and predicts the next seven days with a confidence range.</p>
+    </div>
+    <div class="feature">
+      <div class="f-ico" style="background:#fff7ed;color:#ea580c">🫁</div>
+      <h3>Personal health risk</h3>
+      <p>A Decision Tree classifier combines AQI with your age, asthma, respiratory and heart conditions to give your own risk level and advice.</p>
+    </div>
+    <div class="feature">
+      <div class="f-ico" style="background:#fef2f2;color:#dc2626">🔔</div>
+      <h3>Smart alerts</h3>
+      <p>Get notified in the app or by email when pollution crosses your personal threshold or your health risk becomes high.</p>
+    </div>
+    <div class="feature">
+      <div class="f-ico" style="background:#f0fdfa;color:#0d9488">🛣️</div>
+      <h3>Green route</h3>
+      <p>Compare driving routes by estimated pollution exposure, calculated from monitoring stations near each route, and take the cleaner one.</p>
+    </div>
+    <div class="feature">
+      <div class="f-ico" style="background:#eef2ff;color:#4f46e5">🗂️</div>
+      <h3>History &amp; admin</h3>
+      <p>24-hour, 7-day and 30-day AQI and PM history graphs. Administrators manage locations, users, thresholds, data collection and model retraining.</p>
+    </div>
+  </div>
+</section>
+
+<section class="landing-section" id="how">
+  <div class="section-head">
+    <span class="eyebrow">How it works</span>
+    <h2>From sky data to advice in four steps</h2>
+  </div>
+  <div class="steps">
+    <div class="step"><div class="num">1</div><h3>Collect</h3><p>Every 10 minutes the backend fetches current weather and air pollution for each monitored location.</p></div>
+    <div class="step"><div class="num">2</div><h3>Store &amp; convert</h3><p>Pollutants are averaged and converted to the CPCB AQI scale, then saved to the database and optional Firebase mirror.</p></div>
+    <div class="step"><div class="num">3</div><h3>Predict</h3><p>Random Forest predicts 7 days of AQI. Decision Tree classifies your personal health risk from AQI, weather and your profile.</p></div>
+    <div class="step"><div class="num">4</div><h3>Act</h3><p>See weather and air advice, receive alerts and choose the route with the lowest pollution exposure.</p></div>
+  </div>
+</section>
+
+<section class="landing-section" id="scale">
+  <div class="section-head">
+    <span class="eyebrow">CPCB AQI scale</span>
+    <h2>What the number means</h2>
+    <p>A higher AQI means worse air. The same AQI can be low risk for one person and high risk for another.</p>
+  </div>
+  <div class="table-wrap">
+    <table class="table aqi-table">
+      <thead><tr><th>AQI range</th><th>Category</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>0 – 50</td><td><span class="aqi-dot" style="background:#16a34a"></span>Good</td><td>Air quality is good. Outdoor activity is safe for everyone.</td></tr>
+        <tr><td>51 – 100</td><td><span class="aqi-dot" style="background:#65a30d"></span>Satisfactory</td><td>Unusually sensitive people may notice mild effects.</td></tr>
+        <tr><td>101 – 200</td><td><span class="aqi-dot" style="background:#f59e0b"></span>Moderate</td><td>Sensitive groups should reduce long outdoor exertion.</td></tr>
+        <tr><td>201 – 300</td><td><span class="aqi-dot" style="background:#f97316"></span>Poor</td><td>Respiratory problems are possible. Reduce outdoor activity.</td></tr>
+        <tr><td>301 – 400</td><td><span class="aqi-dot" style="background:#dc2626"></span>Very Poor</td><td>Long outdoor activity is dangerous. Stay indoors.</td></tr>
+        <tr><td>401 – 500</td><td><span class="aqi-dot" style="background:#7f1d1d"></span>Severe</td><td>Serious health effects are likely. Avoid going outdoors.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="landing-section">
+  <div class="cta-band">
+    <div>
+      <h2>Breathe smarter today.</h2>
+      <p>Create an account, set your health profile and get advice that fits your body, your area, today's weather and your next trip.</p>
+    </div>
+    <a class="btn btn-lg" href="{{ url_for('auth.register') }}">Create free account</a>
+  </div>
+</section>
+
+<footer class="landing-footer">
+  AirGuard · Cloud-based Real-time AQI Monitoring and Personalized Health Risk Prediction using Machine Learning.<br>
+  Weather and air data come from OpenWeather (when a key is set) or Open-Meteo. Health risk levels are a screening guide and not a medical diagnosis. Route exposure values are estimates.
+</footer>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded', () => window.AirGuard.initLanding());</script>
+{% endblock %}

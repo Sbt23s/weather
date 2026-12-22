@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+{% block title %}Admin panel{% endblock %}
+{% block body %}
+<div class="app-shell" id="adminShell" data-user-id="{{ current_user.id }}">
+  <aside class="sidebar" id="sidebar">
+    <a href="{{ url_for('web.admin') }}" class="brand">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/><path d="M17.7 7.7A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+      </span>
+      <span><span class="brand-name">AirGuard</span><span class="brand-sub">Admin console</span></span>
+    </a>
+    <div class="nav-label">Administration</div>
+    <a class="nav-item active" href="#overview" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+      Overview
+    </a>
+    <a class="nav-item" href="#locations" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+      Locations
+    </a>
+    <a class="nav-item" href="#users" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Users
+    </a>
+    <a class="nav-item" href="#models" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 0-4 4v2a4 4 0 0 0 0 8v2a4 4 0 0 0 8 0v-2a4 4 0 0 0 0-8V6a4 4 0 0 0-4-4Z"/><path d="M12 8v8"/></svg>
+      ML models
+    </a>
+    <a class="nav-item" href="#alerts" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      Alerts log
+    </a>
+    <a class="nav-item" href="#settings" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      Settings
+    </a>
+    <div class="nav-label">User</div>
+    <a class="nav-item" href="{{ url_for('web.dashboard') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>
+      Back to dashboard
+    </a>
+    <div class="sidebar-foot">
+      <div class="side-user">
+        <div class="avatar">{{ current_user.name[:1]|upper }}</div>
+        <div>
+          <div class="side-user-name">{{ current_user.name }}</div>
+          <div class="side-user-role">Administrator</div>
+        </div>
+      </div>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="nav-item logout" type="submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+          Sign out
+        </button>
+      </form>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="btn btn-outline btn-icon menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+      <div class="topbar-title">
+        <h1>Admin console</h1>
+        <p>Manage locations, users, weather &amp; AQI data, machine learning models and system settings</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-outline btn-sm" id="collectNowBtn" type="button">Collect data now</button>
+        <button class="btn btn-sm" id="retrainBtn" type="button">Retrain models</button>
+      </div>
+    </header>
+
+    <div id="adminNotice" class="notice info" hidden></div>
+
+    <!-- Overview -->
+    <section class="section" id="overview">
+      <div class="section-title"><h2>Overview</h2><span class="small muted" id="overviewUpdated"></span></div>
+      <div class="grid">
+        <div class="card stat-card col-3" style="grid-column:span 2">
+          <div class="stat-icon">👥</div>
+          <div class="stat-value" id="statUsers">–</div>
+          <div class="stat-label">Users</div>
+        </div>
+        <div class="card stat-card col-3" style="grid-column:span 2">
+          <div class="stat-icon" style="background:#ecfdf5;color:#059669">📍</div>
+          <div class="stat-value" id="statLocations">–</div>
+          <div class="stat-label">Active locations</div>
+        </div>
+        <div class="card stat-card col-3" style="grid-column:span 2">
+          <div class="stat-icon" style="background:#fff7ed;color:#ea580c">📊</div>
+          <div class="stat-value" id="statReadings">–</div>
+          <div class="stat-label">Stored readings</div>
+        </div>
+        <div class="card stat-card col-3" style="grid-column:span 2">
+          <div class="stat-icon" style="background:#fef2f2;color:#dc2626">🔔</div>
+          <div class="stat-value" id="statAlerts">–</div>
+          <div class="stat-label">Alerts sent</div>
+        </div>
+        <div class="card stat-card col-3" style="grid-column:span 2">
+          <div class="stat-icon" style="background:#f5f3ff;color:#7c3aed">📈</div>
+          <div class="stat-value" id="statReadings24">–</div>
+          <div class="stat-label">Readings (24h)</div>
+        </div>
+        <div class="card stat-card col-3" style="grid-column:span 2">
+          <div class="stat-icon" style="background:#f0fdfa;color:#0d9488">🛣️</div>
+          <div class="stat-value" id="statRoutes">–</div>
+          <div class="stat-label">Route queries</div>
+        </div>
+        <div class="card col-5">
+          <div class="card-head"><div><div class="eyebrow">Integrations</div><div class="card-title">System status</div></div></div>
+          <div class="system-list" id="systemList"></div>
+        </div>
+        <div class="card col-7">
+          <div class="card-head"><div><div class="eyebrow">Monitoring network</div><div class="card-title">Latest AQI by location</div></div></div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Location</th><th>AQI</th><th>Category</th><th>Source</th><th>Updated</th></tr></thead>
+              <tbody id="overviewLocationsBody"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Locations -->
+    <section class="section" id="locations">
+      <div class="section-title">
+        <h2>Locations</h2>
+        <button class="btn btn-sm" id="addLocationBtn" type="button">+ Add location</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Name</th><th>District</th><th>Latitude</th><th>Longitude</th><th>Status</th><th>Readings</th><th class="right">Actions</th></tr></thead>
+            <tbody id="locationsBody"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="small muted mt-2">Data is collected for active locations every 10 minutes (configurable in Settings). Locations with stored readings are deactivated, not deleted, to keep history.</p>
+      </div>
+    </section>
+
+    <!-- Users -->
+    <section class="section" id="users">
+      <div class="section-title">
+        <h2>Users</h2>
+        <input class="input" id="userSearch" placeholder="Search name or email" style="max-width:260px">
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Area</th><th>Status</th><th>Joined</th><th class="right">Actions</th></tr></thead>
+            <tbody id="usersBody"><tr><td colspan="8" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-title mb-2">Send an alert to an area</div>
+        <form id="broadcastForm" class="form-row">
+          <div class="field"><label for="bcLocation">Area</label><select class="input" id="bcLocation" required></select></div>
+          <div class="field" style="flex:2"><label for="bcMessage">Message</label><input class="input" id="bcMessage" maxlength="280" required placeholder="Danger! Air pollution high in Gandhipuram!"></div>
+          <div class="field" style="align-self:end"><button class="btn" type="submit">Send alert</button></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Models -->
+    <section class="section" id="models">
+      <div class="section-title">
+        <h2>Machine learning models</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" id="refreshModelsBtn" type="button">Refresh</button>
+          <button class="btn btn-outline btn-sm" id="backfillHistoryBtn" type="button" title="Download 90 days of historical daily AQI from Open-Meteo and retrain the forecast on real data">Backfill 90-day history</button>
+          <button class="btn btn-sm btn-success" id="retrainBtn2" type="button">Retrain both models</button>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="col-6" id="riskModelCard"></div>
+        <div class="col-6" id="forecastModelCard"></div>
+      </div>
+      <div class="card mt-3">
+        <div class="card-head"><div><div class="eyebrow">Training history</div><div class="card-title">Model registry</div></div></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Type</th><th>Algorithm</th><th>Version</th><th>Data source</th><th>Samples</th><th>Key metric</th><th>Trained at</th><th>Active</th></tr></thead>
+            <tbody id="modelHistoryBody"><tr><td colspan="8" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="small muted mt-2">The forecast model trains on real history once at least 2 months of daily records exist. On first start the app downloads 90 days of historical daily AQI from Open-Meteo for every active location (source: <code>open-meteo-history</code>) and trains on it. If real history is not available, it falls back to a synthetic baseline dataset and calibrates predictions to the latest reading. The data source is always shown for every model and forecast.</p>
+      </div>
+    </section>
+
+    <!-- Alerts -->
+    <section class="section" id="alerts">
+      <div class="section-title">
+        <h2>Alerts log</h2>
+        <button class="btn btn-outline btn-sm" id="refreshAlertsBtn" type="button">Refresh</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Time</th><th>User</th><th>Location</th><th>AQI</th><th>Risk</th><th>Message</th><th>Email</th><th>SMS</th></tr></thead>
+            <tbody id="alertsBody"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section class="section" id="settings">
+      <div class="section-title"><h2>Settings</h2></div>
+      <div class="grid">
+        <div class="card col-6">
+          <div class="card-head"><div><div class="eyebrow">Configuration</div><div class="card-title">Collection &amp; alert defaults</div></div></div>
+          <form id="settingsForm">
+            <div class="field">
+              <label for="setThreshold">Default alert threshold (AQI)</label>
+              <input class="input" type="number" id="setThreshold" min="0" max="500" required>
+              <span class="hint">Used for new accounts. Existing users keep their own threshold unless you apply it to all.</span>
+            </div>
+            <label class="check inline mb-2"><input type="checkbox" id="setApplyAll"> Apply threshold to all existing users</label>
+            <div class="form-row">
+              <div class="field">
+                <label for="setInterval">Collection interval (minutes)</label>
+                <input class="input" type="number" id="setInterval" min="1" max="1440" required>
+                <span class="hint">OpenWeather free tier: keep at 10 or more minutes.</span>
+              </div>
+              <div class="field">
+                <label for="setRetrainHour">Daily retrain hour (IST)</label>
+                <input class="input" type="number" id="setRetrainHour" min="0" max="23" required>
+              </div>
+            </div>
+            <button class="btn" type="submit">Save settings</button>
+          </form>
+        </div>
+        <div class="card col-6">
+          <div class="card-head"><div><div class="eyebrow">Reference</div><div class="card-title">Scheduler jobs</div></div></div>
+          <div class="system-list" id="jobsList"></div>
+          <div class="disclaimer">API keys and service credentials are read from the <code>.env</code> file for security and are never shown in the browser.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Location modal -->
+<div class="modal-backdrop" id="locationModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="locationModalTitle">
+    <div class="modal-head">
+      <div><div class="modal-title" id="locationModalTitle">Add location</div><div class="card-sub">Coordinates are used to fetch weather and AQI data</div></div>
+      <button class="modal-close" type="button" data-close-modal aria-label="Close">×</button>
+    </div>
+    <form id="locationForm">
+      <input type="hidden" id="locId">
+      <div class="field">
+        <label for="locLookup">Search by place name (optional; uses OpenWeather key, or Open-Meteo)</label>
+        <div style="display:flex;gap:8px">
+          <input class="input" id="locLookup" placeholder="e.g. Gandhipuram, Coimbatore">
+          <button class="btn btn-outline" id="locLookupBtn" type="button">Search</button>
+        </div>
+        <div id="locLookupResults" class="system-list mt-2"></div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="locName">Location name</label>
+          <input class="input" id="locName" required maxlength="120" placeholder="e.g. Gandhipuram">
+        </div>
+        <div class="field">
+          <label for="locDistrict">District / city</label>
+          <input class="input" id="locDistrict" maxlength="120" value="Coimbatore">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="locLat">Latitude</label>
+          <input class="input" id="locLat" type="number" step="any" min="-90" max="90" required placeholder="11.0170">
+        </div>
+        <div class="field">
+          <label for="locLng">Longitude</label>
+          <input class="input" id="locLng" type="number" step="any" min="-180" max="180" required placeholder="76.9670">
+        </div>
+      </div>
+      <label class="check inline"><input type="checkbox" id="locActive" checked> Active (collect data for this location)</label>
+      <div class="modal-actions">
+        <button class="btn btn-outline" type="button" data-close-modal>Cancel</button>
+        <button class="btn" type="submit">Save location</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

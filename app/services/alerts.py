@@ -18,13 +18,17 @@ logger = logging.getLogger(__name__)
 
 
 def smtp_configured(config):
-    return bool(config.get("SMTP_HOST"))
+    from .settings import smtp_effective
+    return bool(smtp_effective(config).get("SMTP_HOST"))
 
 
-def _send_email(config, to_email, subject, body, html=None):
+def send_email_detailed(config, to_email, subject, body, html=None):
+    """Send one email. Returns (ok, error_message)."""
+    from .settings import smtp_effective
+    config = smtp_effective(config)
     host = config.get("SMTP_HOST")
     if not host:
-        return False
+        return False, "Email is not configured."
     try:
         msg = EmailMessage()
         msg["Subject"] = subject
@@ -34,20 +38,24 @@ def _send_email(config, to_email, subject, body, html=None):
         if html:
             msg.add_alternative(html, subtype="html")
         port = int(config.get("SMTP_PORT", 587))
-        if port == 465:
-            server = smtplib.SMTP_SSL(host, port, timeout=15)
-        else:
-            server = smtplib.SMTP(host, port, timeout=15)
+        server = smtplib.SMTP_SSL(host, port, timeout=15) if port == 465 else smtplib.SMTP(host, port, timeout=15)
         with server:
             if port != 465 and config.get("SMTP_TLS", True):
                 server.starttls()
             if config.get("SMTP_USER"):
                 server.login(config["SMTP_USER"], config.get("SMTP_PASSWORD", ""))
             server.send_message(msg)
-        return True
+        return True, ""
+    except smtplib.SMTPAuthenticationError:
+        return False, "The mail server rejected the username or password. For Gmail use an App Password."
     except Exception as exc:
         logger.warning("Email failed for %s: %s", to_email, exc)
-        return False
+        return False, f"{type(exc).__name__}: {exc}"[:300]
+
+
+def _send_email(config, to_email, subject, body, html=None):
+    ok, _error = send_email_detailed(config, to_email, subject, body, html)
+    return ok
 
 
 def email_html(title, headline, color, rows=None, paragraphs=None, button=None, footer=None):

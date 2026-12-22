@@ -76,6 +76,10 @@ def register():
         if password != confirm:
             errors.append("Passwords do not match.")
 
+        conditions = [request.form.get(k) for k in ("asthma", "respiratory", "heart_disease", "pregnancy")]
+        if not any(conditions) and not request.form.get("no_conditions"):
+            errors.append('Select your health conditions, or choose "None of these".')
+
         age = None
         if form["age"]:
             try:

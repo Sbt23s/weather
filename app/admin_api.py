@@ -8,6 +8,7 @@ from flask import Blueprint, current_app, jsonify, request
 from flask_login import current_user
 
 from .extensions import db
+from .services import alerts as alert_service
 from .models import (Alert, AqiReading, Forecast, Location, ModelRegistry,
                      RouteQuery, SystemSetting, User, utcnow)
 from .security import admin_required
@@ -80,7 +81,7 @@ def overview():
                               else ("open-meteo" if config.get("ALLOW_OPEN_METEO") else "demo")),
             "google_maps_configured": bool(config.get("GOOGLE_MAPS_API_KEY")),
             "firebase_configured": bool(config.get("FIREBASE_CREDENTIALS_PATH") and config.get("FIREBASE_PROJECT_ID")),
-            "smtp_configured": bool(config.get("SMTP_HOST")),
+            "smtp_configured": alert_service.smtp_configured(config),
         "sms_configured": __import__("app.services.alerts", fromlist=["x"]).sms_configured(config),
             "allow_demo_data": bool(config.get("ALLOW_DEMO_DATA")),
             "scheduler_running": bool(sched.scheduler.running),
@@ -490,8 +491,61 @@ def system_status():
         "open_meteo_enabled": bool(config.get("ALLOW_OPEN_METEO")),
         "google_maps_configured": bool(config.get("GOOGLE_MAPS_API_KEY")),
         "firebase_configured": bool(config.get("FIREBASE_CREDENTIALS_PATH") and config.get("FIREBASE_PROJECT_ID")),
-        "smtp_configured": bool(config.get("SMTP_HOST")),
+        "smtp_configured": alert_service.smtp_configured(config),
         "allow_demo_data": bool(config.get("ALLOW_DEMO_DATA")),
         "scheduler_running": bool(sched.scheduler.running),
         "jobs": jobs,
     })
+
+
+# ---------------------------------------------------------------------------
+# Email (SMTP) configuration
+# ---------------------------------------------------------------------------
+
+@admin_bp.get("/smtp")
+@admin_required
+def get_smtp():
+    from .services.settings import smtp_public
+    return jsonify(smtp=smtp_public(current_app.config))
+
+
+@admin_bp.put("/smtp")
+@admin_required
+def update_smtp():
+    from .services.settings import save_smtp, smtp_public
+    data = request.get_json(silent=True) or {}
+    host = (data.get("host") or "").strip()
+    user = (data.get("user") or "").strip()
+    from_address = (data.get("from_address") or "").strip() or user
+    try:
+        port = int(data.get("port") or 587)
+        if not (1 <= port <= 65535):
+            raise ValueError
+    except (TypeError, ValueError):
+        return jsonify(error="Port must be a number between 1 and 65535."), 400
+    if host and ("/" in host or " " in host or len(host) > 255):
+        return jsonify(error="Enter only the server name, for example smtp.gmail.com."), 400
+    if host and not user:
+        return jsonify(error="Enter the email account (username) used to send mail."), 400
+    password = data.get("password")
+    password = None if (password is None or password == "") else str(password).replace(" ", "")
+    save_smtp(host, port, user, password, from_address, bool(data.get("tls", True)))
+    return jsonify(message="Email settings saved." if host else "Email sending turned off.",
+                   smtp=smtp_public(current_app.config))
+
+
+@admin_bp.post("/smtp/test")
+@admin_required
+def test_smtp():
+    data = request.get_json(silent=True) or {}
+    to = (data.get("to") or current_user.email or "").strip()
+    if "@" not in to:
+        return jsonify(error="Enter a valid email address to send the test to."), 400
+    ok, error = alert_service.send_email_detailed(
+        current_app.config, to, "AirGuard test email",
+        "This is a test email from AirGuard. Email alerts and password reset are working.",
+        alert_service.email_html("AirGuard", "Test email", "#0f766e",
+                                 paragraphs=["Email alerts, daily status and password reset will be sent from this account."]))
+    if not ok:
+        return jsonify(error=error), 400
+    return jsonify(message=f"Test email sent to {to}. Check the inbox (and spam folder).")

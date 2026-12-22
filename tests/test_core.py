@@ -368,3 +368,79 @@ def test_forgot_password_and_email_status(app, client, monkeypatch):
 
     with app.app_context():
         assert alerts.send_daily_digest() == 1
+
+
+def test_admin_smtp_settings_and_change_email(app, client, monkeypatch):
+    """Admin configures SMTP in the panel (password encrypted, never returned); users change their own email."""
+    from app.extensions import db
+    from app.models import SystemSetting, User
+    from app.services import alerts
+
+    delivered = []
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout=0):
+            delivered.append(("connect", host, port))
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def starttls(self): pass
+        def login(self, user, pw): delivered.append(("login", user, pw))
+        def send_message(self, msg): delivered.append(("send", msg["To"], msg["Subject"]))
+
+    monkeypatch.setattr(alerts.smtplib, "SMTP", FakeSMTP)
+
+    def login(email, password):
+        page = client.get("/login").get_data(as_text=True)
+        token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+        r = client.post("/login", data={"csrf_token": token, "email": email, "password": password})
+        assert r.status_code == 302
+        return csrf_from(client.get("/dashboard").get_data(as_text=True))
+
+    csrf = login(app.config["ADMIN_EMAIL"], app.config["ADMIN_PASSWORD"])
+    h = {"X-CSRF-Token": csrf}
+    assert client.get("/api/admin/smtp").get_json()["smtp"]["configured"] is False
+    assert client.put("/api/admin/smtp", json={"host": "smtp.gmail.com", "port": 70000, "user": "a@b.co"}, headers=h).status_code == 400
+    r = client.put("/api/admin/smtp", json={"host": "smtp.gmail.com", "port": 587, "user": "sender@gmail.com",
+                                            "password": "abcd efgh ijkl mnop", "tls": True}, headers=h)
+    assert r.status_code == 200
+    smtp = r.get_json()["smtp"]
+    assert smtp["configured"] and smtp["password_set"] and "password" not in smtp
+    with app.app_context():
+        stored = db.session.get(SystemSetting, "smtp_password").value
+        assert stored.startswith("enc:") and "abcd" not in stored
+    r = client.post("/api/admin/smtp/test", json={"to": "me@test.local"}, headers=h)
+    assert r.status_code == 200, r.get_json()
+    assert ("login", "sender@gmail.com", "abcdefghijklmnop") in delivered
+    assert ("send", "me@test.local", "AirGuard test email") in delivered
+    # blank password keeps the saved one
+    client.put("/api/admin/smtp", json={"host": "smtp.gmail.com", "port": 587, "user": "sender@gmail.com", "password": ""}, headers=h)
+    assert client.get("/api/admin/smtp").get_json()["smtp"]["password_set"] is True
+    client.post("/logout", data={"csrf_token": csrf})
+
+    # a user changes their own login email
+    page = client.get("/register").get_data(as_text=True)
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+    client.post("/register", data={"csrf_token": token, "name": "Em Change", "email": "old@test.local",
+                                   "password": "Passw0rd!123", "confirm_password": "Passw0rd!123",
+                                   "no_conditions": "on"})
+    csrf = csrf_from(client.get("/dashboard").get_data(as_text=True))
+    h = {"X-CSRF-Token": csrf}
+    assert client.post("/api/me/email", json={"new_email": "new@test.local", "current_password": "wrong"}, headers=h).status_code == 400
+    assert client.post("/api/me/email", json={"new_email": "not-an-email", "current_password": "Passw0rd!123"}, headers=h).status_code == 400
+    assert client.post("/api/me/email", json={"new_email": app.config["ADMIN_EMAIL"], "current_password": "Passw0rd!123"}, headers=h).status_code == 400
+    r = client.post("/api/me/email", json={"new_email": "new@test.local", "current_password": "Passw0rd!123"}, headers=h)
+    assert r.status_code == 200 and r.get_json()["user"]["email"] == "new@test.local"
+    assert ("send", "old@test.local", "Your AirGuard email was changed") in delivered
+    with app.app_context():
+        assert User.query.filter_by(email="new@test.local").first() is not None
+
+
+def test_register_requires_health_condition_choice(app, client):
+    page = client.get("/register").get_data(as_text=True)
+    assert "None of these" in page
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+    base = {"csrf_token": token, "name": "Cond Test", "email": "cond@test.local",
+            "password": "Passw0rd!123", "confirm_password": "Passw0rd!123", "age": "30"}
+    r = client.post("/register", data=base)
+    assert r.status_code == 400 and "None of these" in r.get_data(as_text=True)
+    assert client.post("/register", data={**base, "no_conditions": "on"}).status_code == 302

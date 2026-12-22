@@ -239,6 +239,41 @@
           <div class="disclaimer">API keys and service credentials are read from the <code>.env</code> file for security and are never shown in the browser.</div>
         </div>
       </div>
+
+      <div class="grid" style="margin-top:16px">
+        <div class="card col-12">
+          <div class="card-head"><div><div class="eyebrow">Email</div><div class="card-title">Email (SMTP) for alerts, status and password reset</div></div>
+            <span class="badge" id="smtpBadge">Not set</span></div>
+          <form id="smtpForm" autocomplete="off">
+            <div class="form-row">
+              <div class="field"><label for="smtpHost">Mail server</label>
+                <input class="input" id="smtpHost" placeholder="smtp.gmail.com" maxlength="255">
+                <span class="hint">Gmail: smtp.gmail.com &middot; Outlook: smtp.office365.com</span></div>
+              <div class="field"><label for="smtpPort">Port</label>
+                <input class="input" type="number" id="smtpPort" value="587" min="1" max="65535">
+                <span class="hint">587 (TLS) or 465 (SSL)</span></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="smtpUser">Email account (username)</label>
+                <input class="input" type="email" id="smtpUser" placeholder="yourname@gmail.com" autocomplete="off"></div>
+              <div class="field"><label for="smtpPassword">Password / App Password</label>
+                <input class="input" type="password" id="smtpPassword" placeholder="" autocomplete="new-password">
+                <span class="hint" id="smtpPasswordHint">Gmail needs an App Password (Google Account &rarr; Security &rarr; App passwords).</span></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="smtpFrom">Send from (optional)</label>
+                <input class="input" id="smtpFrom" placeholder="AirGuard &lt;yourname@gmail.com&gt;" maxlength="255"></div>
+              <div class="field"><label class="check inline" style="margin-top:28px"><input type="checkbox" id="smtpTls" checked> Use TLS (STARTTLS)</label></div>
+            </div>
+            <div class="modal-actions" style="justify-content:flex-start;gap:10px;flex-wrap:wrap">
+              <button class="btn" type="submit">Save email settings</button>
+              <input class="input" type="email" id="smtpTestTo" placeholder="Send test to (blank = my email)" style="max-width:260px">
+              <button class="btn btn-outline" type="button" id="smtpTestBtn">Send test email</button>
+            </div>
+          </form>
+          <div class="disclaimer">The password is stored encrypted and is never shown again. Leave it empty to keep the saved one. Clear the mail server and save to turn email off.</div>
+        </div>
+      </div>
     </section>
   </main>
 </div>

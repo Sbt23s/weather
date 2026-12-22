@@ -84,13 +84,15 @@
           </div>
         </div>
         <div class="field">
-          <label>Health conditions (optional — used for your risk level)</label>
-          <div class="check-grid">
-            <label class="check"><input type="checkbox" name="asthma"> Asthma</label>
-            <label class="check"><input type="checkbox" name="respiratory"> Respiratory problems</label>
-            <label class="check"><input type="checkbox" name="heart_disease"> Heart condition</label>
-            <label class="check"><input type="checkbox" name="pregnancy"> Pregnant</label>
+          <label>Health conditions <span style="color:#dc2626">*</span> — required, used for your risk level</label>
+          <div class="check-grid" id="conditionGrid">
+            <label class="check"><input type="checkbox" name="asthma" data-cond> Asthma</label>
+            <label class="check"><input type="checkbox" name="respiratory" data-cond> Respiratory problems</label>
+            <label class="check"><input type="checkbox" name="heart_disease" data-cond> Heart condition</label>
+            <label class="check"><input type="checkbox" name="pregnancy" data-cond> Pregnant</label>
+            <label class="check" style="grid-column:1/-1"><input type="checkbox" name="no_conditions" id="noConditions"> None of these</label>
           </div>
+          <span class="hint" id="condError" style="color:#dc2626" hidden>Select your health conditions, or choose "None of these".</span>
         </div>
         <button class="btn btn-block btn-lg" type="submit">Create account</button>
       </form>
@@ -98,4 +100,23 @@
     </div>
   </main>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var form = document.querySelector('form[action*="register"]') || document.querySelector('form');
+  var none = document.getElementById('noConditions');
+  var conds = Array.prototype.slice.call(document.querySelectorAll('[data-cond]'));
+  var err = document.getElementById('condError');
+  if (!form || !none) return;
+  none.addEventListener('change', function () { if (none.checked) conds.forEach(function (c) { c.checked = false; }); err.hidden = true; });
+  conds.forEach(function (c) { c.addEventListener('change', function () { if (c.checked) none.checked = false; err.hidden = true; }); });
+  form.addEventListener('submit', function (e) {
+    if (!none.checked && !conds.some(function (c) { return c.checked; })) {
+      e.preventDefault(); err.hidden = false;
+      document.getElementById('conditionGrid').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  });
+})();
+</script>
 {% endblock %}

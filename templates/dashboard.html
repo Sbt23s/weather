@@ -335,11 +335,28 @@
           <input class="input" type="tel" id="profilePhone" placeholder="98765 43210" autocomplete="tel">
         </div>
       </div>
-      <label class="check inline"><input type="checkbox" id="profileEmail"> Email me alerts (requires SMTP setup by the administrator)</label>
+      <label class="check inline"><input type="checkbox" id="profileEmail"> Email me alerts and my daily air quality status</label>
       <label class="check inline"><input type="checkbox" id="profileSms"> SMS me alerts (requires an SMS provider set up by the administrator)</label>
       <div class="modal-actions">
         <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
         <button type="submit" class="btn">Save profile</button>
+      </div>
+    </form>
+    <hr class="section-sep">
+    <form id="emailForm">
+      <div class="card-title mb-2">Change sign-in email</div>
+      <div class="form-row">
+        <div class="field">
+          <label for="newEmail">New email</label>
+          <input class="input" type="email" id="newEmail" required autocomplete="email" placeholder="you@example.com">
+        </div>
+        <div class="field">
+          <label for="emailPassword">Current password</label>
+          <input class="input" type="password" id="emailPassword" required autocomplete="current-password">
+        </div>
+      </div>
+      <div class="modal-actions" style="justify-content:flex-start">
+        <button class="btn btn-outline" type="submit">Update email</button>
       </div>
     </form>
     <hr class="section-sep">

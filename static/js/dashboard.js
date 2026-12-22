@@ -132,6 +132,7 @@
     $('editProfileBtn').addEventListener('click', openProfileModal);
     $('profileForm').addEventListener('submit', saveProfile);
     $('passwordForm').addEventListener('submit', changePassword);
+    $('emailForm').addEventListener('submit', changeEmail);
     $('findRouteBtn').addEventListener('click', findRoute);
     $('markAllReadBtn').addEventListener('click', markAllRead);
     $('alertList').addEventListener('click', (e) => {
@@ -725,6 +726,19 @@
       AG.toast('Profile saved. Risk recalculated.', 'success');
       closeProfileModal();
       loadDashboard(true);
+    } catch (err) { AG.toast(err.message, 'error'); }
+  }
+
+  async function changeEmail(e) {
+    e.preventDefault();
+    try {
+      const res = await AG.api('/api/me/email', {
+        method: 'POST',
+        body: { new_email: $('newEmail').value, current_password: $('emailPassword').value },
+      });
+      $('emailForm').reset();
+      $('profileEmailField').value = res.user.email;
+      AG.toast(res.message, 'success');
     } catch (err) { AG.toast(err.message, 'error'); }
   }
 

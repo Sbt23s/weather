@@ -72,6 +72,9 @@
       } catch (err) { AG.toast(err.message, 'error'); }
     });
     $('settingsForm').addEventListener('submit', saveSettings);
+    $('smtpForm').addEventListener('submit', saveSmtp);
+    $('smtpTestBtn').addEventListener('click', testSmtp);
+    loadSmtp();
     $('locLookupResults').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-lookup-index]');
       if (!btn) return;
@@ -552,6 +555,45 @@
       AG.toast('Settings saved. Scheduler updated.', 'success');
       loadOverview();
     } catch (err) { AG.toast(err.message, 'error'); }
+  }
+
+  async function loadSmtp() {
+    try {
+      const { smtp } = await AG.api('/api/admin/smtp');
+      $('smtpHost').value = smtp.host || '';
+      $('smtpPort').value = smtp.port || 587;
+      $('smtpUser').value = smtp.user || '';
+      $('smtpFrom').value = smtp.from_address || '';
+      $('smtpTls').checked = !!smtp.tls;
+      $('smtpPassword').value = '';
+      $('smtpPassword').placeholder = smtp.password_set ? 'Saved (leave empty to keep)' : '';
+      const badge = $('smtpBadge');
+      badge.textContent = smtp.configured ? 'Email on' : 'Not set';
+      badge.className = 'badge ' + (smtp.configured ? 'good' : '');
+      if (!$('smtpTestTo').value) $('smtpTestTo').value = '';
+    } catch (err) { /* section stays empty */ }
+  }
+
+  async function saveSmtp(e) {
+    e.preventDefault();
+    try {
+      const res = await AG.api('/api/admin/smtp', { method: 'PUT', body: {
+        host: $('smtpHost').value, port: Number($('smtpPort').value) || 587,
+        user: $('smtpUser').value, password: $('smtpPassword').value,
+        from_address: $('smtpFrom').value, tls: $('smtpTls').checked } });
+      AG.toast(res.message, 'success');
+      loadSmtp(); loadOverview();
+    } catch (err) { AG.toast(err.message, 'error'); }
+  }
+
+  async function testSmtp() {
+    const btn = $('smtpTestBtn');
+    btn.disabled = true; btn.textContent = 'Sending...';
+    try {
+      const res = await AG.api('/api/admin/smtp/test', { method: 'POST', body: { to: $('smtpTestTo').value } });
+      AG.toast(res.message, 'success');
+    } catch (err) { AG.toast(err.message, 'error'); }
+    btn.disabled = false; btn.textContent = 'Send test email';
   }
 
   function showNotice(message, type) {

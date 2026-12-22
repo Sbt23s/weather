@@ -360,6 +360,37 @@ def change_password():
     return jsonify({"message": "Password updated."})
 
 
+@api_bp.post("/me/email")
+@api_login_required
+def change_email():
+    """Change the sign-in email (needs the current password)."""
+    import re
+    data = request.get_json(silent=True) or {}
+    new = (data.get("new_email") or "").strip().lower()
+    if not current_user.check_password(data.get("current_password") or ""):
+        return jsonify(error="Current password is not correct."), 400
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", new) or len(new) > 255:
+        return jsonify(error="Enter a valid email address."), 400
+    if new == current_user.email:
+        return jsonify(error="That is already your email address."), 400
+    if User.query.filter(User.email == new).first():
+        return jsonify(error="Another account already uses this email."), 400
+    old = current_user.email
+    current_user.email = new
+    db.session.commit()
+    try:  # tell the old address (account-takeover safety) and welcome the new one
+        from .services import alerts as alert_service
+        alert_service._send_email(current_app.config, old, "Your AirGuard email was changed",
+                                  f"The sign-in email for your AirGuard account was changed to {new}. "
+                                  "If this was not you, contact the administrator.")
+        alert_service._send_email(current_app.config, new, "AirGuard email updated",
+                                  "This address is now your AirGuard sign-in email. Alerts will be sent here.")
+    except Exception:
+        current_app.logger.exception("Email-change notice failed")
+    return jsonify({"message": "Email updated. Use the new email next time you sign in.",
+                    "user": current_user.to_dict(private=True)})
+
+
 # ---------------------------------------------------------------------------
 # Alerts
 # ---------------------------------------------------------------------------

@@ -127,7 +127,7 @@
     <section class="section" id="locations">
       <div class="section-title">
         <h2>Locations</h2>
-        <button class="btn btn-sm" id="addLocationBtn" type="button">+ Add location</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" id="addPresetBtn" type="button">Add Coimbatore areas</button><button class="btn btn-sm" id="addLocationBtn" type="button">+ Add location</button></div>
       </div>
       <div class="card">
         <div class="table-wrap">
@@ -308,11 +308,11 @@
       <div class="form-row">
         <div class="field">
           <label for="locLat">Latitude</label>
-          <input class="input" id="locLat" type="number" step="any" min="-90" max="90" required placeholder="11.0170">
+          <input class="input" id="locLat" type="number" step="any" min="-90" max="90" placeholder="Auto from place name">
         </div>
         <div class="field">
           <label for="locLng">Longitude</label>
-          <input class="input" id="locLng" type="number" step="any" min="-180" max="180" required placeholder="76.9670">
+          <input class="input" id="locLng" type="number" step="any" min="-180" max="180" placeholder="76.9670">
         </div>
       </div>
       <label class="check inline"><input type="checkbox" id="locActive" checked> Active (collect data for this location)</label>

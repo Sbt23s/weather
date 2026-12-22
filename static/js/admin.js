@@ -27,6 +27,7 @@
 
   function bindEvents() {
     $('addLocationBtn').addEventListener('click', () => openLocationModal(null));
+    $('addPresetBtn').addEventListener('click', addPresetAreas);
     $('locLookupBtn').addEventListener('click', lookupLocation);
     $('locLookup').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); lookupLocation(); } });
     $('locationForm').addEventListener('submit', saveLocation);
@@ -103,6 +104,7 @@
       renderStats(data.stats);
       renderSystem(data.system);
       renderOverviewLocations(state.locations);
+      renderLocations(state.locations);
       renderJobs(data.system);
       populateSettings(data.settings);
       $('overviewUpdated').textContent = 'Updated ' + AG.timeAgo(data.system.server_time);
@@ -175,6 +177,37 @@
     }).join('');
   }
 
+  function renderLocations(locations) {
+    const body = $('locationsBody');
+    if (!locations.length) {
+      body.innerHTML = '<tr><td colspan="7" class="muted">No locations yet. Click "+ Add location" or "Add Coimbatore areas".</td></tr>';
+      return;
+    }
+    body.innerHTML = locations.map((loc) =>
+      '<tr>' +
+      '<td><span class="strong">' + AG.escapeHtml(loc.name) + '</span></td>' +
+      '<td>' + AG.escapeHtml(loc.district || '') + '</td>' +
+      '<td>' + Number(loc.latitude).toFixed(4) + '</td>' +
+      '<td>' + Number(loc.longitude).toFixed(4) + '</td>' +
+      '<td>' + (loc.active ? '<span class="chip" style="background:#dcfce7;color:#166534">Active</span>' : '<span class="chip">Inactive</span>') + '</td>' +
+      '<td>' + (loc.readings || 0) + '</td>' +
+      '<td class="right nowrap">' +
+        '<button class="btn btn-outline btn-sm" type="button" data-edit-loc="' + loc.id + '">Edit</button> ' +
+        '<button class="btn btn-sm" type="button" style="background:#fee2e2;color:#b91c1c" data-delete-loc="' + loc.id + '">' + (loc.readings > 0 ? 'Deactivate' : 'Delete') + '</button>' +
+      '</td></tr>').join('');
+  }
+
+  async function addPresetAreas() {
+    const btn = $('addPresetBtn');
+    btn.disabled = true; btn.textContent = 'Adding areas... (about a minute)';
+    try {
+      const res = await AG.api('/api/admin/locations/presets', { method: 'POST' });
+      AG.toast(res.message, 'success');
+      loadOverview();
+    } catch (err) { AG.toast(err.message, 'error'); }
+    btn.disabled = false; btn.textContent = 'Add Coimbatore areas';
+  }
+
   // ------------------------------------------------------------------
   // Locations
   // ------------------------------------------------------------------
@@ -233,17 +266,27 @@
       longitude: Number($('locLng').value),
       active: $('locActive').checked,
     };
+    const submit = e.submitter || $('locationForm').querySelector('[type=submit]');
+    if (submit) { submit.disabled = true; var oldLabel = submit.textContent; submit.textContent = 'Saving...'; }
     try {
+      if (!$('locLat').value || !$('locLng').value) {
+        // coordinates left empty: find them from the place name
+        const found = await AG.api('/api/admin/locations/lookup?q=' + encodeURIComponent(payload.name));
+        const first = (found.results || [])[0];
+        if (!first) throw new Error('Could not find coordinates for "' + payload.name + '". Use the search box or type latitude and longitude.');
+        payload.latitude = first.latitude; payload.longitude = first.longitude;
+      }
       if (state.editingLocationId) {
         await AG.api('/api/admin/locations/' + state.editingLocationId, { method: 'PUT', body: payload });
         AG.toast('Location updated.', 'success');
       } else {
-        await AG.api('/api/admin/locations', { method: 'POST', body: payload });
-        AG.toast('Location added. Data will be collected on the next run.', 'success');
+        const res = await AG.api('/api/admin/locations', { method: 'POST', body: payload });
+        AG.toast(res.message, 'success');
       }
       closeLocationModal();
       loadOverview();
     } catch (err) { AG.toast(err.message, 'error'); }
+    if (submit) { submit.disabled = false; submit.textContent = oldLabel; }
   }
 
   async function deleteLocation(id) {

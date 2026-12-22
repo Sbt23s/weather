@@ -106,6 +106,63 @@ def _safe_database_name(uri):
 # Locations
 # ---------------------------------------------------------------------------
 
+COIMBATORE_AREAS = [
+    ("Race Course", 11.0003, 76.9779), ("Town Hall", 10.9945, 76.9628), ("Ramanathapuram", 10.9990, 76.9930),
+    ("Ondipudur", 10.9980, 77.0330), ("Sitra", 11.0230, 77.0280), ("Hopes College", 11.0237, 77.0033),
+    ("Avarampalayam", 11.0500, 77.0100), ("Vilankurichi", 11.0700, 77.0300), ("Kalapatti", 11.0870, 77.0330),
+    ("Neelambur", 11.0330, 77.0900), ("Chinniyampalayam", 11.0140, 77.0420), ("Kuniyamuthur", 10.9560, 76.9640),
+    ("Kovaipudur", 10.9425, 76.9370), ("Perur", 10.9760, 76.9150), ("Madukkarai", 10.9120, 76.9600),
+    ("Vellalore", 10.9500, 77.0300), ("Tatabad", 11.0230, 76.9490), ("Edayarpalayam", 11.0270, 76.9360),
+    ("Sulur", 11.0260, 77.1290), ("Coimbatore Airport", 11.0300, 77.0430), ("Kinathukadavu", 10.8190, 77.0190),
+    ("Annur", 11.2300, 77.1070), ("Karamadai", 11.2400, 76.9600), ("Mettupalayam", 11.2990, 76.9390),
+]
+
+
+def _prime_location(loc, days=90):
+    """Collect a first live reading and the recent history so a new area shows data at once."""
+    from .services.backfill import backfill_location
+    from .services.collector import collect_location
+    out = {"reading": False, "history": 0}
+    try:
+        res = collect_location(loc, current_app._get_current_object(), force=True)
+        out["reading"] = not res.get("skipped")
+    except Exception as exc:
+        current_app.logger.warning("First reading failed for %s: %s", loc.name, exc)
+        db.session.rollback()
+    try:
+        res = backfill_location(loc, days=days, force=False)
+        out["history"] = int(res.get("inserted", 0)) if isinstance(res, dict) else int(res or 0)
+    except Exception as exc:
+        current_app.logger.warning("History backfill failed for %s: %s", loc.name, exc)
+        db.session.rollback()
+    return out
+
+
+@admin_bp.post("/locations/presets")
+@admin_required
+def add_coimbatore_areas():
+    """Add the curated list of Coimbatore areas that are not in the database yet."""
+    existing = {n.lower() for (n,) in db.session.query(Location.name).all()}
+    added = []
+    for name, lat, lon in COIMBATORE_AREAS:
+        if name.lower() in existing:
+            continue
+        loc = Location(name=name, district="Coimbatore", latitude=lat, longitude=lon, active=True)
+        db.session.add(loc)
+        added.append(loc)
+    db.session.commit()
+    for loc in added:
+        _prime_location(loc)
+    if added:
+        try:
+            ml_registry.generate_forecasts()
+        except Exception:
+            current_app.logger.exception("Forecast generation after adding areas failed")
+    return jsonify(message=(f"Added {len(added)} Coimbatore areas with live data and forecasts."
+                            if added else "All Coimbatore areas are already added."),
+                   added=[l.name for l in added])
+
+
 @admin_bp.post("/locations")
 @admin_required
 def create_location():
@@ -131,7 +188,15 @@ def create_location():
                    active=bool(data.get("active", True)))
     db.session.add(loc)
     db.session.commit()
-    return jsonify({"location": loc.to_dict(), "message": "Location added."}), 201
+    primed = _prime_location(loc) if loc.active else {"reading": False, "history": 0}
+    if loc.active and primed["reading"]:
+        try:
+            ml_registry.generate_forecasts()
+        except Exception:
+            current_app.logger.exception("Forecast generation for new location failed")
+    msg = ("Location added with live AQI data and 7-day forecast." if primed["reading"]
+           else "Location added. Live data will appear on the next collection.")
+    return jsonify({"location": loc.to_dict(), "message": msg, "primed": primed}), 201
 
 
 @admin_bp.put("/locations/<int:location_id>")
@@ -202,14 +267,22 @@ def lookup_location():
     if api_key:
         try:
             from .services.openweather import geocode
-            results = geocode(query, api_key)
+            if "coimbatore" not in query.lower():
+                results = geocode(query + ",Coimbatore,IN", api_key)
+            if not results:
+                results = geocode(query, api_key)
             source = "openweather" if results else None
         except Exception as exc:
             failures.append(str(exc))
     if not results and current_app.config.get("ALLOW_OPEN_METEO", True):
         try:
             from .services import open_meteo
-            results = open_meteo.geocode(query)
+            results = []
+            if "coimbatore" not in query.lower():
+                results = [r for r in open_meteo.geocode(query + " Coimbatore", limit=5)
+                           if (r.get("state") or "") == "Tamil Nadu"]
+            if not results:
+                results = open_meteo.geocode(query)
             source = "open-meteo" if results else None
         except Exception as exc:
             failures.append(f"Open-Meteo search failed: {exc}")

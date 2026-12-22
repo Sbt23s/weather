@@ -444,3 +444,32 @@ def test_register_requires_health_condition_choice(app, client):
     r = client.post("/register", data=base)
     assert r.status_code == 400 and "None of these" in r.get_data(as_text=True)
     assert client.post("/register", data={**base, "no_conditions": "on"}).status_code == 302
+
+
+def test_admin_locations_list_presets_and_auto_prime(app, client, monkeypatch):
+    from app import admin_api
+    from app.models import Location
+
+    primed = []
+    monkeypatch.setattr(admin_api, "_prime_location",
+                        lambda loc, days=90: primed.append(loc.name) or {"reading": True, "history": 5})
+    monkeypatch.setattr(admin_api.ml_registry, "generate_forecasts", lambda: 0)
+
+    page = client.get("/login").get_data(as_text=True)
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+    client.post("/login", data={"csrf_token": token, "email": app.config["ADMIN_EMAIL"],
+                                "password": app.config["ADMIN_PASSWORD"]})
+    h = {"X-CSRF-Token": csrf_from(client.get("/dashboard").get_data(as_text=True))}
+
+    overview = client.get("/api/admin/overview").get_json()
+    assert len(overview["locations"]) == 12 and all("latitude" in l and "readings" in l for l in overview["locations"])
+
+    r = client.post("/api/admin/locations", json={"name": "Test Nagar", "latitude": 11.01, "longitude": 76.95}, headers=h)
+    assert r.status_code == 201 and "live AQI" in r.get_json()["message"] and primed == ["Test Nagar"]
+
+    r = client.post("/api/admin/locations/presets", headers=h)
+    assert r.status_code == 200 and len(r.get_json()["added"]) == len(admin_api.COIMBATORE_AREAS)
+    r = client.post("/api/admin/locations/presets", headers=h)
+    assert r.get_json()["added"] == []
+    with app.app_context():
+        assert Location.query.count() == 12 + 1 + len(admin_api.COIMBATORE_AREAS)

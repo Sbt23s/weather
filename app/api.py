@@ -497,6 +497,48 @@ def green_route():
 
 
 # ---------------------------------------------------------------------------
+# Chat assistant
+# ---------------------------------------------------------------------------
+
+_chat_hits = {}
+
+
+def _chat_rate_ok(key, limit=40, window=60):
+    import time
+    now = time.time()
+    hits = [t for t in _chat_hits.get(key, []) if now - t < window]
+    if len(hits) >= limit:
+        _chat_hits[key] = hits
+        return False
+    hits.append(now)
+    _chat_hits[key] = hits
+    if len(_chat_hits) > 2000:
+        _chat_hits.clear()
+    return True
+
+
+@api_bp.post("/chat")
+def chat():
+    """Bilingual (English / Tamil) assistant for AQI, weather, forecast and health advice."""
+    data = request.get_json(silent=True) or {}
+    message = str(data.get("message") or "").strip()
+    if len(message) > 500:
+        return jsonify(error="Message is too long (500 characters max)."), 400
+    ip = (request.headers.get("X-Forwarded-For", request.remote_addr or "") or "").split(",")[0].strip()
+    if not _chat_rate_ok(ip or "anon"):
+        return jsonify(error="Too many messages. Please wait a minute."), 429
+    lang = data.get("lang") if data.get("lang") in ("auto", "en", "ta") else "auto"
+    try:
+        from .services import chatbot
+        result = chatbot.answer(message, lang=lang, location_id=data.get("location_id"),
+                                user=current_user, config=current_app.config)
+    except Exception:
+        current_app.logger.exception("Chat assistant failed")
+        return jsonify(error="The assistant had a problem. Please try again."), 500
+    return jsonify(result)
+
+
+# ---------------------------------------------------------------------------
 # Scheduled collection for serverless hosting (Vercel Cron / GitHub Actions)
 # ---------------------------------------------------------------------------
 

@@ -18,6 +18,7 @@
   {% block body %}{% endblock %}
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/chatbot.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
